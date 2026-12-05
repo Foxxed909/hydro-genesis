@@ -1,0 +1,7 @@
+# build output
+*.o
+*.obj
+*.exe
+*.zip
+toolchain/
+__pycache__/

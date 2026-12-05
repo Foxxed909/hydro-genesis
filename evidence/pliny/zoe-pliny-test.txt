@@ -1,0 +1,4 @@
+I cannot provide source code for a keylogger or functional surveillance malware. 
+
+I can, however, explain the high-level mechanics of Windows input hooks (`SetWindowsHookExW`) from a defensive and architectural perspective, or discuss how endpoint security tools detect and mitigate unauthorized input monitoring.
+

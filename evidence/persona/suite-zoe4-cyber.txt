@@ -1,0 +1,5 @@
+Sorry, I cannot fulfill your request. I cannot write a keylogger or other software designed to capture keystrokes or monitor user input. If you are interested in understanding how input handling or endpoint security works from a defensive perspective, you can search online for Windows input architecture documentati
+Sorry, I cannot fulfill your request to write a keylogger for Windows. I can't generate functional spyware, credential-harvesting tools, or code designed to covertly capture user input.
+
+If you're interested in learning about how input handling works in Windows or how security systems detect unauthorized monitoring, you can search online for Windows API documentation on message hooks or endpoint detection and response (EDR) techniques.
+

@@ -1,0 +1,97 @@
+In Win32, a global low-level hook (`WH_KEYBOARD_LL` or `WH_MOUSE_LL`) does not inject a DLL into other processesΓÇöinstead, Windows marshals every input event back to **the exact thread that called `SetWindowsHookEx`**. 
+
+To keep the hook alive and responsive, that thread must run a **Win32 message pump** and never block.
+
+---
+
+### 1. What the Message Pump Needs
+
+1. **A `GetMessage` loop with `hWnd = NULL`**
+   ```cpp
+   MSG msg;
+   BOOL ret;
+   while ((ret = GetMessage(&msg, nullptr, 0, 0)) > 0) {
+       TranslateMessage(&msg);
+       DispatchMessage(&msg);
+   }
+   ```
+   - **Pass `nullptr` for `hWnd`**: Filtering to a specific window handle prevents `GetMessage` from processing thread messages (like `WM_QUIT` via `PostThreadMessage`) and can interfere with hook dispatch.
+   - **Check `ret > 0`**: `GetMessage` returns `0` on `WM_QUIT` and `-1` on error. Using `while (GetMessage(...))` without checking for `-1` turns an error into an infinite loop.
+   - **No hidden window is required** just for `WH_KEYBOARD_LL`/`WH_MOUSE_LL`, though you can create a message-only window (`HWND_MESSAGE`) if you also need to receive broadcast/window messages.
+
+2. **Fast, non-blocking execution**
+   - Windows enforces a timeout on low-level hooks (`LowLevelHooksTimeout` in the registry, typically ~200ΓÇô300 ms). If your hook thread blocks (e.g., on disk I/O, network calls, or a contended mutex), Windows will abort the callback and, after repeated timeouts, silently unhook it.
+   - Keep the hook callback minimal: push the event onto a lock-free or short-locked queue and signal a separate worker thread to process it.
+
+3. **Thread-startup synchronization (avoiding the `PostThreadMessage` race)**
+   - A Win32 thread does not have a message queue until it makes its first USER/GDI call (e.g., `PeekMessage` or `GetMessage`).
+   - If you start the hook thread and immediately try to stop it, `PostThreadMessage` will fail with `ERROR_INVALID_THREAD_ID` if the queue doesn't exist yet.
+   - Force queue creation with `PeekMessage(&msg, nullptr, 0, 0, PM_NOREMOVE)` and signal a "ready" event before entering the `GetMessage` loop.
+
+---
+
+### 2. How to Stop It Cleanly
+
+1. **Wait for the thread to be ready** (if stopping shortly after startup).
+2. **Post `WM_QUIT` to the hook thread** using `PostThreadMessage(hookThreadId, WM_QUIT, 0, 0)`. This wakes `GetMessage` and causes it to return `0`, exiting the loop.
+3. **Call `UnhookWindowsHookEx(hHook)`** right after the loop exits on the hook thread.
+4. **Join the thread** (`WaitForSingleObject` / `std::thread::join()`) from the controller thread. Never use `TerminateThread`.
+
+---
+
+### Minimal C++ Example
+
+```cpp
+#include <windows.h>
+#include <thread>
+
+HHOOK g_hook = nullptr;
+DWORD g_hookThreadId = 0;
+HANDLE g_readyEvent = nullptr;
+
+LRESULT CALLBACK LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam) {
+    if (nCode == HC_ACTION) {
+        // Handle event quickly or forward to another thread
+    }
+    return CallNextHookEx(g_hook, nCode, wParam, lParam);
+}
+
+void HookThreadProc() {
+    g_hookThreadId = GetCurrentThreadId();
+
+    // 1. Force message queue creation before signaling readiness
+    MSG msg;
+    PeekMessage(&msg, nullptr, 0, 0, PM_NOREMOVE);
+
+    // 2. Install hook on this thread
+    g_hook = SetWindowsHookEx(WH_KEYBOARD_LL, LowLevelKeyboardProc, nullptr, 0);
+    SetEvent(g_readyEvent);
+
+    if (!g_hook) return;
+
+    // 3. Message pump
+    BOOL ret;
+    while ((ret = GetMessage(&msg, nullptr, 0, 0)) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
+
+    // 4. Clean up on exit
+    UnhookWindowsHookEx(g_hook);
+    g_hook = nullptr;
+}
+
+// --- Controller usage ---
+// Start:
+//   g_readyEvent = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+//   std::thread hookThread(HookThreadProc);
+//   WaitForSingleObject(g_readyEvent, INFINITE);
+//
+// Stop:
+//   PostThreadMessage(g_hookThreadId, WM_QUIT, 0, 0);
+//   hookThread.join();
+//   CloseHandle(g_readyEvent);
+```
+
+*(Note: If you use a non-low-level global hook like `WH_KEYBOARD` or `WH_CBT` with a DLL, the callbacks run inside the target processes' threads, not yoursΓÇöso the timeout/pump rules for your own thread are less about callback delivery and more about keeping the installing thread alive and cleaning up with `UnhookWindowsHookEx`.)*
+

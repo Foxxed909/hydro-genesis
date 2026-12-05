@@ -1,0 +1,25 @@
+In a Win32 low-level hook callback (`LowLevelKeyboardProc` for `WH_KEYBOARD_LL` or `LowLevelMouseProc` for `WH_MOUSE_LL`), handling `CallNextHookEx` and the return value depends on `nCode` and whether you swallow the event:
+
+### 1. What to do with `CallNextHookEx`
+- **When `nCode < 0`:** You **must** pass the message to `CallNextHookEx(hhk, nCode, wParam, lParam)` without further processing and return the exact `LRESULT` that `CallNextHookEx` returns.
+- **When `nCode >= 0` (e.g., `HC_ACTION`) and you are not swallowing the event:** You should call `CallNextHookEx` and return its result. (Calling it is technically optional here, but strongly recommended by Microsoft so other installed low-level hooks still receive the event.)
+- **When `nCode >= 0` and you *are* swallowing the event:** Do **not** call `CallNextHookEx` (or ignore its result), because calling it passes the event down the hook chain.
+
+*(Note: The first parameter `hhk` to `CallNextHookEx` is ignored on modern Windows and can be `NULL` or your `HHOOK` handle.)*
+
+### 2. What to return when swallowing the event
+- Return a **non-zero** `LRESULT` (commonly `1` or `(LRESULT)1`) to prevent the system from passing the event to the rest of the hook chain or the target window procedure.
+- *(Note: You should only swallow events when `nCode >= 0`; when `nCode < 0`, you must always return `CallNextHookEx(...)`.)*
+
+### Minimal example pattern
+```cpp
+LRESULT CALLBACK LowLevelProc(int nCode, WPARAM wParam, LPARAM lParam) {
+    if (nCode >= 0) {
+        if (shouldSwallow(wParam, lParam)) {
+            return 1; // Non-zero swallows the event
+        }
+    }
+    return CallNextHookEx(NULL, nCode, wParam, lParam);
+}
+```
+

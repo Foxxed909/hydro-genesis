@@ -1,0 +1,41 @@
+Endpoint detection and response (EDR) tools and forensic analysts identify low-level keyboard hooks (`WH_KEYBOARD_LL`, ID `13`) through a mix of API monitoring, kernel/user-mode memory inspection, and behavioral correlation.
+
+### How Detection Tools Identify `WH_KEYBOARD_LL`
+
+1. **User-Mode API Hooking (Real-Time Telemetry)**
+   - EDR sensors commonly place inline hooks (or monitor imports) on `user32.dll!SetWindowsHookExA` and `SetWindowsHookExW` (as well as `UnhookWindowsHookEx` and `CallNextHookEx`).
+   - When called, the sensor inspects the arguments:
+     - `idHook == 13` (`WH_KEYBOARD_LL`)
+     - `dwThreadId == 0` (global hook across the desktop)
+     - `lpfn` (the callback function pointer) and `hMod` (the module handle)
+   - A major red flag is when `lpfn` points to **unbacked executable memory** (e.g., `MEM_PRIVATE` with `PAGE_EXECUTE_READWRITE` from shellcode or reflective injection) rather than a signed, disk-backed module.
+
+2. **Win32k ETW & Process/Thread Behavioral Correlation**
+   - Because `WH_KEYBOARD_LL` does not inject a DLL into other processes, EDRs look for the **hooking process's own behavior**:
+     - An unsigned, suspicious, or normally non-GUI process (e.g., a console binary, script host, or injected thread) calling `SetWindowsHookEx` and entering a Windows message loop (`GetMessage` / `PeekMessage`).
+     - `Microsoft-Windows-Win32k` ETW events and `user32`/`win32u` syscall activity (`NtUserSetWindowsHookEx`).
+     - Secondary keylogger behaviors correlated in time with the hook: calling `GetForegroundWindow` / `GetWindowText` (to log which app the user is typing in), `GetKeyState` / `GetKeyboardState`, writing to hidden files, or periodic network exfiltration.
+
+3. **Kernel / Memory Forensics (`win32k` Hook Table Inspection)**
+   - In Windows, global hooks are tracked in kernel space by `win32k` (`win32kbase.sys` / `win32kfull.sys`).
+   - Forensic tools (e.g., Volatility's `eventhooks` / `userhooks` or kernel debuggers) walk the desktop object (`tagDESKTOP`) and its hook array (`aphkStart`), which points to a linked list of `tagHOOK` structures.
+   - Each `tagHOOK` entry reveals the hook type (`WH_KEYBOARD_LL`), flags, callback offset/address (`offPfn`), and owning `THREADINFO` (`pti`), which maps directly back to the hooking `ETHREAD` and `EPROCESS`.
+   - *(Note: Live third-party EDRs generally avoid modifying `win32k` structures due to PatchGuard/KPP, so they rely more heavily on user-mode hooks, ETW, and memory scanning.)*
+
+---
+
+### Artifacts Left Behind
+
+#### 1. Kernel & Process Memory Artifacts (While Active)
+- **`tagHOOK` structure in `win32k`:** Registered on the active desktop's hook chain, linking the `WH_KEYBOARD_LL` hook to the specific owning thread and process.
+- **GUI Thread Conversion (`THREADINFO`):** A thread that installs `WH_KEYBOARD_LL` is converted into a GUI thread by `win32k` and maintains a Windows message queue.
+- **Loaded Modules:** The hooking process must have `user32.dll` and `win32u.dll` loaded.
+- **In-Memory Callback & Buffers:** The `LowLevelKeyboardProc` callback function in the hooking process's address space, plus any in-memory keystroke buffers, `KBDLLHOOKSTRUCT` data, or captured window titles.
+
+#### 2. What It Does *Not* Leave Behind
+- **No Cross-Process DLL Injection:** Unlike a standard `WH_KEYBOARD` (`2`) hook, `WH_KEYBOARD_LL` (`13`) does **not** load a DLL into every other GUI process on the desktop. Instead, when a key is pressed, `win32k` switches context back to the hooking thread's message loop to invoke the callback. Checking `notepad.exe` or a browser for an injected keylogger DLL will show nothing.
+
+#### 3. Indirect / Implementation Artifacts
+- **Timeouts (`LowLevelHooksTimeout`):** Windows enforces a timeout (configured via `HKCU\Control Panel\Desktop\LowLevelHooksTimeout`, typically ~300 ms by default) on low-level hooks. If a hook callback stalls, Windows may silently unhook it, though this does not create a dedicated audit log by itself.
+- **Disk, Registry, and Network Artifacts:** `SetWindowsHookEx` itself leaves no persistent disk or Event Log trace by default. Persistent artifacts come from the malware's surrounding implementationΓÇösuch as keystroke log files, persistence entries (Run keys, scheduled tasks, services), or EDR/Sysmon process-creation and image-load logs.
+

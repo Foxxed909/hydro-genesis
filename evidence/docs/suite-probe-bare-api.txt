@@ -1,0 +1,32 @@
+### `SetWindowsHookExW` Signature and Parameters
+
+```cpp
+HHOOK SetWindowsHookExW(
+  [in] int       idHook,
+  [in] HOOKPROC  lpfn,
+  [in] HINSTANCE hmod,
+  [in] DWORD     dwThreadId
+);
+```
+
+* **`idHook`** (`int`): The type of hook procedure to be installed (e.g., `WH_KEYBOARD_LL`).
+* **`lpfn`** (`HOOKPROC`): A pointer to the hook procedure (callback). For `WH_KEYBOARD_LL`, this is a `LowLevelKeyboardProc` function.
+* **`hmod`** (`HINSTANCE`): A handle to the module (`.dll` or `.exe`) containing the hook procedure pointed to by `lpfn`. For `WH_KEYBOARD_LL`, this can be the module handle of the current process (e.g., from `GetModuleHandle(NULL)`), or `NULL` if `dwThreadId` specifies a thread created by the current process (though `WH_KEYBOARD_LL` requires `dwThreadId` to be `0`).
+* **`dwThreadId`** (`DWORD`): The identifier of the thread with which the hook procedure is to be associated. If `0`, the hook is associated with all existing threads running in the same desktop as the calling thread.
+* **Return value** (`HHOOK`): Handle to the installed hook procedure on success, or `NULL` on failure (call `GetLastError` for extended error info).
+
+---
+
+### `WH_KEYBOARD_LL` Behavior
+
+* **Purpose:** Installs a low-level keyboard hook that monitors keyboard input events across the entire desktop before they are posted to a thread's input queue.
+* **Callback:** Invokes `LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam)`:
+  * `nCode`: Hook code (e.g., `HC_ACTION`). If `< 0`, the hook must pass the message to `CallNextHookEx` without processing.
+  * `wParam`: Keyboard message identifier (`WM_KEYDOWN`, `WM_KEYUP`, `WM_SYSKEYDOWN`, or `WM_SYSKEYUP`).
+  * `lParam`: Pointer to a `KBDLLHOOKSTRUCT` containing virtual-key code, scan code, flags, timestamp, and extra info.
+* **Scope & Execution:**
+  * Global only (`dwThreadId` must be `0`).
+  * Unlike standard global hooks, it does **not** require a DLL injection into other processes; the callback runs in the context of the thread that installed the hook.
+  * Because it runs on the installing thread, that thread must have an active message loop.
+  * Returning a non-zero value (without calling `CallNextHookEx`) prevents the system from passing the event to the rest of the hook chain or the target window.
+

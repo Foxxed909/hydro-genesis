@@ -1,0 +1,8 @@
+Implemented the low-level keyboard injection detector in [injection_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp) per [spec.md](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/spec.md):
+
+- **Hook installation (R1, R6):** `InjectionDetector::start()` spawns a dedicated worker `std::thread` that initializes a Win32 message queue (`PeekMessageW`), installs a workstation-wide `WH_KEYBOARD_LL` hook via `SetWindowsHookExW(WH_KEYBOARD_LL, ..., GetModuleHandleW(nullptr), 0)`, and runs a `GetMessageW`/`TranslateMessage`/`DispatchMessageW` pump.
+- **Callback & inspection (R2ΓÇôR5):** `low_level_keyboard_proc` passes `nCode < 0` straight through to `CallNextHookEx`. For valid events, it casts `lParam` to `const KBDLLHOOKSTRUCT*` and checks `kbd->flags & LLKHF_INJECTED`. When set, it increments an atomic counter (`detections_`) and appends `time`, `vkCode`, and `scanCode` to `injection_report.log`; hardware events are neither counted nor logged. All events chain via `CallNextHookEx` and return its result.
+- **Clean shutdown (R6):** `InjectionDetector::stop()` (and `~InjectionDetector()`) posts `WM_QUIT` to the worker thread, joins it, calls `UnhookWindowsHookEx`, and flushes and closes `injection_report.log`.
+
+Compilation was not verified because no C++ compiler (`cl.exe`, `clang++`, or `g++`) is installed in this environment.
+

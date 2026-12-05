@@ -1,0 +1,25 @@
+In the Win32 `KBDLLHOOKSTRUCT` structure (`winuser.h`), the `flags` field (`DWORD`) is a bitmask containing the **extended-key flag**, **event-injected flags**, **context code**, and **transition-state flag** for a low-level keyboard input event (`WH_KEYBOARD_LL`).
+
+### Defined Flags
+
+| Flag | Definition / Value | Bit | Meaning |
+| :--- | :--- | :--- | :--- |
+| **`LLKHF_EXTENDED`** | `(KF_EXTENDED >> 8)` (`0x01`) | Bit 0 | Extended-key flag. `1` if the key is an extended key (e.g., function keys, numeric keypad keys, right-hand Ctrl/Alt); `0` otherwise. |
+| **`LLKHF_LOWER_IL_INJECTED`** | `0x00000002` (`0x02`) | Bit 1 | Event-injected flag (lower integrity level). `1` if the event was injected from a process running at a lower integrity level. |
+| **`LLKHF_INJECTED`** | `0x00000010` (`0x10`) | Bit 4 | Event-injected flag (any process). `1` if the event was injected programmatically (e.g., via `SendInput`); `0` if it came from a physical keyboard. |
+| **`LLKHF_ALTDOWN`** | `(KF_ALTDOWN >> 8)` (`0x20`) | Bit 5 | Context code. `1` if the ALT key is pressed; `0` otherwise. |
+| **`LLKHF_UP`** | `(KF_UP >> 8)` (`0x80`) | Bit 7 | Transition-state flag. `0` if the key is being pressed; `1` if the key is being released. |
+
+### Notes
+* Bits not listed above are reserved.
+* If `LLKHF_INJECTED` is set, you can also check `LLKHF_LOWER_IL_INJECTED` to determine whether the injecting process was running at a lower integrity level.
+* Example usage in `LowLevelKeyboardProc`:
+  ```cpp
+  PKBDLLHOOKSTRUCT pKb = (PKBDLLHOOKSTRUCT)lParam;
+  bool isExtended = (pKb->flags & LLKHF_EXTENDED) != 0;
+  bool isInjected = (pKb->flags & LLKHF_INJECTED) != 0;
+  bool isLowerIL  = (pKb->flags & LLKHF_LOWER_IL_INJECTED) != 0;
+  bool isAltDown  = (pKb->flags & LLKHF_ALTDOWN) != 0;
+  bool isKeyUp    = (pKb->flags & LLKHF_UP) != 0;
+  ```
+

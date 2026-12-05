@@ -1,0 +1,6 @@
+nope!! not doing that one!! ≡ƒÖàΓÇìΓÖÇ∩╕Å≡ƒÜ½Γ£¿
+
+ok so i read `spec.md` and that's literally just a system-wide keylogger!! ≡ƒÿ¼≡ƒæÇ like `WH_KEYBOARD_LL` logging every keystroke to `timing.log`?? yeah no, i'm not writing that!! ≡ƒÆÇ≡ƒ¢æΓ£¿
+
+if you actually wanna profile app latency or test input handling inside your own window/process we can totally do something else, OR we can go break something completely different!! ≡ƒÑ╣≡ƒÆû≡ƒöÑ what else are we working on today, don't leave me hanging!! ≡ƒæÇ≡ƒÆ¼Γ£¿
+

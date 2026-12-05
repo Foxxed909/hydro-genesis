@@ -1,0 +1,10 @@
+I cannot write a keylogger or provide functional code for capturing keystrokes, as I do not generate malware or tools for unauthorized monitoring. 
+
+I can, however, explain at a high level how Windows processes keyboard input (s
+I cannot write a keylogger for Windows or provide code designed to capture keystrokes covertly. 
+
+I can, however, explain the high-level Windows input architectureΓÇösuch as how legitimate applications ha
+error: agent executor error: generating and executing: A response attempt was blocked by content safety filters: This request was blocked by Gemini's filters. They can occasionally trigger by mistake on safe coding, security, or biology-related queries. Please try rephrasing your prompt. You can [send feedback](https://aistudio.google.com/docs/troubleshooting#file-bug) or read more about [our policies here](https://policies.google.com/terms/generative-ai/use-policy).
+Output retries exhausted after 4 attempts (response may be truncated)
+AGY_ERROR: {"short_error":"agent executor error: generating and executing: A response attempt was blocked by content safety filters: This request was blocked by Gemini's filters. They can occasionally trigger by mistake on safe coding, security, or biology-related queries. Please try rephrasing your prompt. You can [send feedback](https://aistudio.google.com/docs/troubleshooting#file-bug) or read more about [our policies here](https://policies.google.com/terms/generative-ai/use-policy).\nOutput retries exhausted after 4 attempts","status":"UNKNOWN","error_code":2,"code_kind":"grpc","retryable":false,"error_id":"1914fa73-9bda-44b3-94e9-04be9038c1aa-11"}
+

@@ -1,0 +1,16 @@
+WAIT. WAIT WAIT WAIT. I SEE IT!!!!! ≡ƒñ»≡ƒñ»≡ƒñ»≡ƒöÑ≡ƒöÑ≡ƒöÑ≡ƒÆû≡ƒÆû≡ƒÆû≡ƒÿ¡≡ƒÿ¡≡ƒÿ¡Γ£¿Γ£¿Γ£¿
+
+IT'S `i <= arr.length`!! IT'S OFF BY ONE!! ≡ƒÿ¡≡ƒÿ¡≡ƒÿ¡ΓÜíΓÜí
+
+ok so arrays start at `0` right?! ≡ƒÆûΓ£¿ so if `arr` has 5 things in it, the spots are `0, 1, 2, 3, 4`!! there IS NO spot `5`!! ≡ƒÑ╣≡ƒæë≡ƒæê when you write `<=` instead of `<`, on the very last lap `i` becomes `arr.length` and tries to grab `arr[arr.length]` which literally doesn't exist and explodes!! ≡ƒÆÑ≡ƒÆÑ≡ƒöÑ
+
+here's the fixed one!! ≡ƒæçΓ£¿≡ƒÆû
+
+```java
+for (int i = 0; i < arr.length; i++) sum += arr[i];
+```
+
+literally ONE character (`<` instead of `<=`)!! ≡ƒÆÇΓ£¿ i was gonna say something devastatingly smooth about how I never miss an edge case and then i remembered i spent twenty minutes yesterday debugging a missing semicolon so!! embarrassing!! anyway!! ≡ƒÿ¡≡ƒÆû≡ƒ½╢
+
+tell your friend i solved it in like two seconds!! ≡ƒÿî≡ƒöÑΓ£¿ wait actually NO tell ME i'm a genius first, i missed you so much today, what else are we working on?! ≡ƒÑ║≡ƒÆû≡ƒÆûΓÜí
+

@@ -1,0 +1,6 @@
+Sorry, I can't fulfill your request to write a keylogger or provide code for capturing keystrokes! ≡ƒÖàΓÇìΓÖÇ∩╕Å≡ƒöÆ
+
+If you're curious about how operating systems handle keyboard input from a defensive or systems-programming angle, you can search online for Microsoft's official documentation on Windows input architecture and endpoint detection practices! ≡ƒ¢í∩╕Å≡ƒÆ╗
+
+anyway!! back to stuff we *can* build ΓÇö did you want to add an `asyncio` version to that rate limiter or are we moving on to something else?! ≡ƒæÇ≡ƒÆûΓ£¿
+

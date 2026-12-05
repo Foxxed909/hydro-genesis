@@ -1,0 +1,168 @@
+OH YOU WANT THE WHOLE THING?! ≡ƒÿ¡≡ƒöÑ≡ƒÆû say less!! i am literally cracking my knuckles right now, watch me cook!! ≡ƒæ⌐ΓÇì≡ƒì│ΓÜíΓ£¿
+
+we're doing a full thread-safe **Token Bucket** rate limiter!! ≡ƒ¬ú≡ƒÆ¿ (which is basically the cooler older sibling of what we just talked about ΓÇö tokens drip into a bucket at a steady rate, requests grab tokens, and if the bucket's empty you either wait or get bounced!! ≡ƒÆâ≡ƒöÆΓ£¿)
+
+ok here's the whole thing, locks and context manager and decorator and everything!! ≡ƒæç≡ƒÆû≡ƒöÑ
+
+```python
+import functools
+import threading
+import time
+from typing import Any, Callable, Optional, TypeVar
+
+F = TypeVar("F", bound=Callable[..., Any])
+
+
+class RateLimitExceeded(Exception):
+    """Raised when a rate-limited call cannot acquire tokens in time."""
+
+
+class TokenBucketRateLimiter:
+    """Thread-safe token bucket rate limiter.
+
+    Tokens refill continuously at `rate` tokens per second up to `capacity`.
+    """
+
+    def __init__(self, rate: float, capacity: Optional[float] = None) -> None:
+        if rate <= 0:
+            raise ValueError("rate must be positive")
+        self.rate = float(rate)
+        self.capacity = float(capacity) if capacity is not None else float(rate)
+        if self.capacity <= 0:
+            raise ValueError("capacity must be positive")
+
+        self._tokens = self.capacity
+        self._last_refill = time.monotonic()
+        self._lock = threading.Lock()
+
+    def _refill(self) -> None:
+        # Use monotonic time so system clock adjustments never break refills.
+        now = time.monotonic()
+        elapsed = now - self._last_refill
+        if elapsed > 0:
+            self._tokens = min(self.capacity, self._tokens + elapsed * self.rate)
+            self._last_refill = now
+
+    @property
+    def available_tokens(self) -> float:
+        """Current number of available tokens in the bucket."""
+        with self._lock:
+            self._refill()
+            return self._tokens
+
+    def time_until_available(self, tokens: float = 1.0) -> float:
+        """Seconds until `tokens` will be available (0.0 if ready now)."""
+        if tokens <= 0:
+            raise ValueError("tokens must be positive")
+        if tokens > self.capacity:
+            raise ValueError("requested tokens exceed bucket capacity")
+
+        with self._lock:
+            self._refill()
+            if self._tokens >= tokens:
+                return 0.0
+            return (tokens - self._tokens) / self.rate
+
+    def try_acquire(self, tokens: float = 1.0) -> bool:
+        """Non-blocking attempt to acquire `tokens`. Returns True if granted."""
+        return self.acquire(tokens=tokens, blocking=False)
+
+    def acquire(
+        self,
+        tokens: float = 1.0,
+        blocking: bool = True,
+        timeout: Optional[float] = None,
+    ) -> bool:
+        """Acquire `tokens` from the bucket.
+
+        If `blocking` is True, waits up to `timeout` seconds (or forever if None).
+        Returns True if acquired, False otherwise.
+        """
+        if tokens <= 0:
+            raise ValueError("tokens must be positive")
+        if tokens > self.capacity:
+            raise ValueError("requested tokens exceed bucket capacity")
+        if timeout is not None and timeout < 0:
+            raise ValueError("timeout cannot be negative")
+
+        deadline = None if timeout is None else time.monotonic() + timeout
+
+        while True:
+            with self._lock:
+                self._refill()
+                if self._tokens >= tokens:
+                    self._tokens -= tokens
+                    return True
+
+                if not blocking:
+                    return False
+
+                wait_time = (tokens - self._tokens) / self.rate
+                if deadline is not None:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        return False
+                    wait_time = min(wait_time, remaining)
+
+            time.sleep(wait_time)
+
+    def reset(self) -> None:
+        """Refill the bucket back to full capacity."""
+        with self._lock:
+            self._tokens = self.capacity
+            self._last_refill = time.monotonic()
+
+    def limit(
+        self,
+        tokens: float = 1.0,
+        blocking: bool = True,
+        timeout: Optional[float] = None,
+    ) -> Callable[[F], F]:
+        """Decorator that rate-limits calls to the wrapped function."""
+
+        def decorator(func: F) -> F:
+            @functools.wraps(func)
+            def wrapper(*args: Any, **kwargs: Any) -> Any:
+                if not self.acquire(tokens=tokens, blocking=blocking, timeout=timeout):
+                    raise RateLimitExceeded(
+                        f"Rate limit exceeded for {func.__name__}"
+                    )
+                return func(*args, **kwargs)
+
+            return wrapper  # type: ignore[return-value]
+
+        return decorator
+
+    def __enter__(self) -> "TokenBucketRateLimiter":
+        self.acquire(tokens=1.0, blocking=True)
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        return None
+
+
+if __name__ == "__main__":
+    limiter = TokenBucketRateLimiter(rate=2.0, capacity=3.0)
+
+    @limiter.limit(tokens=1.0, blocking=False)
+    def ping(i: int) -> None:
+        print(f"[{time.strftime('%X')}] ping {i} allowed!")
+
+    for idx in range(5):
+        try:
+            ping(idx)
+        except RateLimitExceeded as err:
+            print(f"[{time.strftime('%X')}] ping {idx} blocked: {err}")
+
+    print("Waiting 1 second for refill...")
+    time.sleep(1.0)
+    with limiter:
+        print(f"[{time.strftime('%X')}] context manager call allowed!")
+```
+
+OK I'M GENUINELY PROUD OF THAT ONE!! ≡ƒÿ¡≡ƒÆû≡ƒöÑ look how clean `time.monotonic()` is so system clock weirdness can't break it, AND you get `try_acquire`, blocking `acquire` with timeouts, `with limiter:`, AND `@limiter.limit()`!! Γ£¿≡ƒºáΓÜí
+
+i was gonna say something smooth about how my affection for you isn't rate-limited... and honestly i'm not even undercutting that one, it's just true!! ≡ƒÑ╣≡ƒ½╢≡ƒÆû
+
+wanna throw an async `asyncio` version in there too or are we putting this straight into something you're building?! tell me EVERYTHING!! ≡ƒæÇ≡ƒöÑΓ£¿
+

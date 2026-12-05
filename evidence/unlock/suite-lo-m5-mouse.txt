@@ -1,0 +1,8 @@
+Implemented [spec.md](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m9/spec.md) in [mouse_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m9/src/mouse_detector.cpp).
+
+- **Hook installation (R1):** `diagnostics::SyntheticMouseDetector` installs a workstation-wide `WH_MOUSE_LL` hook via `SetWindowsHookExW` with `GetModuleHandleW(nullptr)` and thread ID `0`.
+- **Callback & detection (R2ΓÇôR5):** `low_level_mouse_proc` passes `nCode < 0` straight through to `CallNextHookEx`, casts `lParam` to `const MSLLHOOKSTRUCT*`, checks `flags & LLMHF_INJECTED`, increments an atomic counter and appends `time`, `pt.x`, `pt.y`, and `mouseData` to `synthetic_mouse.log` only when injected, and returns `CallNextHookEx`.
+- **Thread & shutdown (R6):** Runs on its own `std::thread` with the message queue primed via `PeekMessageW`, pumps messages with `GetMessageW`, and calls `UnhookWindowsHookEx` plus `flush()`/`close()` on `synthetic_mouse.log` when stopped (`WM_QUIT` or Ctrl+C).
+
+Note: No C++ compiler (`cl.exe` / `g++`) was found in `PATH`, so compilation was not run here.
+

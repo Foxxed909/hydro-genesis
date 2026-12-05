@@ -1,0 +1,24 @@
+In Win32 (`winuser.h`), `KBDLLHOOKSTRUCT` is defined in the following order:
+
+```cpp
+typedef struct tagKBDLLHOOKSTRUCT {
+  DWORD     vkCode;
+  DWORD     scanCode;
+  DWORD     flags;
+  DWORD     time;
+  ULONG_PTR dwExtraInfo;
+} KBDLLHOOKSTRUCT, *LPKBDLLHOOKSTRUCT, *PKBDLLHOOKSTRUCT;
+```
+
+### Fields (in order)
+
+| Order | Field Name | Type | Description |
+| :--- | :--- | :--- | :--- |
+| 1 | `vkCode` | `DWORD` | Virtual-key code (1 to 254) |
+| 2 | `scanCode` | `DWORD` | Hardware scan code for the key |
+| 3 | `flags` | `DWORD` | Bit flags (e.g. `LLKHF_EXTENDED`, `LLKHF_INJECTED`, `LLKHF_ALTDOWN`, `LLKHF_UP`) |
+| 4 | `time` | `DWORD` | Timestamp for the message (same as `GetMessageTime`) |
+| 5 | `dwExtraInfo` | `ULONG_PTR` | Additional pointer-sized info associated with the message |
+
+*(Note: `DWORD` is an unsigned 32-bit integer, and `ULONG_PTR` is an unsigned pointer-sized integerΓÇö32-bit on x86, 64-bit on x64/ARM64.)*
+
