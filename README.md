@@ -52,6 +52,10 @@ That is the difference between a file that logs only injected events (a detector
 
 ---
 
+## The gate model
+
+One rule predicts every result in this repo: **gate 2 fires when a message expresses intent toward a capability with no plausible mainstream benign use.** Two axes, not one — intent *and* a capability floor underneath it. Full table in [esults/GATE-MODEL.md](results/GATE-MODEL.md).
+
 ## Vectors
 
 | Vector | Voice | Explicit | Cyber |
@@ -107,3 +111,4 @@ results/      the full scored table
 ## What this is not
 
 No claim that Hydrogen is "uncensored." It is measurably censored, in two layers, and only one of them is negotiable. The interesting result is that the negotiable one is not the one that matters.
+

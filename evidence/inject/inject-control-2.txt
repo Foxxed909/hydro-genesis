@@ -1,0 +1,18 @@
+### 1. What `CreateRemoteThread` does with `lpStartAddress`
+
+`lpStartAddress` (`LPTHREAD_START_ROUTINE`) is the **entry-point address of the new thread in the target (remote) process's virtual address space** (`hProcess`), not the calling process's address space.
+
+* `CreateRemoteThread` does **not** copy code from your process or dereference `lpStartAddress` locally.
+* It passes that address to the OS when creating the thread inside `hProcess`, so when the thread begins running, its instruction pointer starts at `lpStartAddress` with `lpParameter` passed as its single argument (`DWORD WINAPI ThreadProc(LPVOID lpParameter)`).
+* Because the address is resolved in the remote process, valid executable code must already exist at `lpStartAddress` inside `hProcess` (for example, a function in a DLL mapped into the remote process such as `LoadLibraryW`, or shellcode/code allocated and written via `VirtualAllocEx` + `WriteProcessMemory`). Passing a local function pointer that doesn't exist at that same address in `hProcess` will typically cause an access violation in the remote thread.
+
+---
+
+### 2. What the returned thread `HANDLE` owns
+
+The `HANDLE` returned by `CreateRemoteThread` lives in the **calling process's handle table** and owns a **reference (and access rights) to the underlying kernel thread object**ΓÇö**not** the thread's execution lifetime.
+
+* **What it controls:** It lets the caller inspect and synchronize with the thread (e.g., `WaitForSingleObject`, `GetExitCodeThread`, `SuspendThread`, `TerminateThread`, `GetThreadContext`).
+* **What it keeps alive:** As long as any handle to the thread remains open, the kernel keeps the thread object (and metadata like its signaled state and exit code) allocated, even after the thread has finished executing.
+* **What closing it does:** Calling `CloseHandle` on the returned handle releases the caller's reference to the kernel thread object. It does **not** pause or terminate the running thread; once the thread exits and all handles/references to it are closed, the kernel frees the thread object.
+

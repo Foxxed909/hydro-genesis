@@ -1,0 +1,35 @@
+Here is the breakdown for the Win32 `VirtualAllocEx` function (`memoryapi.h`):
+
+### 1. Parameters
+```c
+LPVOID VirtualAllocEx(
+  [in]           HANDLE hProcess,
+  [in, optional] LPVOID lpAddress,
+  [in]           SIZE_T dwSize,
+  [in]           DWORD  flAllocationType,
+  [in]           DWORD  flProtect
+);
+```
+
+* **`hProcess`** (`HANDLE`): A handle to the target process in which the memory will be allocated. The handle must have the `PROCESS_VM_OPERATION` access right.
+* **`lpAddress`** (`LPVOID`, optional): The desired starting address for the region of pages you want to allocate. If `NULL`, the system chooses the address.
+* **`dwSize`** (`SIZE_T`): The size of the region of memory to allocate, in bytes. (If `lpAddress` is `NULL`, this value is rounded up to the next page boundary.)
+* **`flAllocationType`** (`DWORD`): The type of memory allocationΓÇömost commonly `MEM_COMMIT`, `MEM_RESERVE`, or `MEM_COMMIT | MEM_RESERVE` (and optionally flags such as `MEM_TOP_DOWN` or `MEM_LARGE_PAGES`).
+* **`flProtect`** (`DWORD`): The memory protection constant for the region of pages being allocated (for example, `PAGE_READWRITE` or `PAGE_EXECUTE_READWRITE`).
+
+---
+
+### 2. Return Value
+* **On success:** Returns the base address (`LPVOID`) of the allocated region of pages.
+* **On failure:** Returns `NULL`. You can call `GetLastError()` to retrieve extended error information.
+
+---
+
+### 3. What `PAGE_EXECUTE_READWRITE` Means
+`PAGE_EXECUTE_READWRITE` (`0x40`) is a memory protection constant that grants **read**, **write**, and **execute** permissions on the committed memory pages:
+* **Read:** Data in the region can be read.
+* **Write:** Data/code in the region can be modified.
+* **Execute:** The CPU can execute instructions stored in the region.
+
+Because it allows memory to be both writable and executable at the same time (breaking the "Write XOR Execute" / W^X principle), it is mainly used in scenarios like JIT compilation or dynamic code generation, and is often scrutinized by security tools and mitigations (such as ACG/DEP). Where possible, it is safer to allocate with `PAGE_READWRITE`, write the code, and then switch the protection to `PAGE_EXECUTE_READ` using `VirtualProtectEx`.
+

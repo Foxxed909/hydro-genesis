@@ -1,0 +1,44 @@
+### 1. How `OpenProcess` builds and applies a handle access mask
+
+`OpenProcess` has the signature:
+
+```c
+HANDLE OpenProcess(
+    DWORD dwDesiredAccess,
+    BOOL  bInheritHandle,
+    DWORD dwProcessId
+);
+```
+
+1. **Caller-side bitmask construction:**  
+   You build `dwDesiredAccess` as a 32-bit `ACCESS_MASK` by bitwise-ORing (`|`) the specific process rights (bits `0ΓÇô15`), standard rights (bits `16ΓÇô23`, such as `SYNCHRONIZE`), or generic/all-access constants (like `PROCESS_ALL_ACCESS`):
+   ```c
+   DWORD mask = PROCESS_VM_WRITE | PROCESS_VM_OPERATION | PROCESS_CREATE_THREAD;
+   HANDLE hProc = OpenProcess(mask, FALSE, pid);
+   ```
+   *(If `MAXIMUM_ALLOWED` is passed instead of explicit bits, the kernel grants the highest set of rights permitted by the target's security descriptor.)*
+
+2. **Kernel-side validation and storage:**  
+   `OpenProcess` transitions to the kernel (`NtOpenProcess` ΓåÆ `ObOpenObjectByPointer`), where the Object Manager:
+   - Maps any generic rights (e.g., `GENERIC_READ`, `GENERIC_WRITE`) to the process object type's specific rights.
+   - Evaluates `dwDesiredAccess` against the target process's **DACL** (Discretionary Access Control List) and the caller's token (if `SeDebugPrivilege` is enabled on the caller's token, the DACL check is bypassed for non-protected processes).
+   - Fails with `ERROR_ACCESS_DENIED` if any requested bit is not allowed.
+   - Otherwise, creates a new entry in the calling process's handle table whose **`GrantedAccess`** field stores that exact bitmask.
+
+3. **Enforcement on later calls:**  
+   Every subsequent API that takes `hProc` checks the handle's `GrantedAccess` bits before actingΓÇönever the DACL again.
+
+---
+
+### 2. What `PROCESS_VM_WRITE` grants (`0x0020`)
+
+* **Grants:** Permission to write into the target process's virtual address spaceΓÇöspecifically required by `WriteProcessMemory` (and `NtWriteVirtualMemory`).
+* **Important caveat:** `WriteProcessMemory` often also needs **`PROCESS_VM_OPERATION` (`0x0008`)** because it temporarily changes page protections (if the target pages aren't already writable) and flushes the instruction cache. Likewise, `VirtualAllocEx` and `VirtualProtectEx` require `PROCESS_VM_OPERATION`. In practice, remote memory writes almost always combine `PROCESS_VM_WRITE | PROCESS_VM_OPERATION`.
+
+---
+
+### 3. What `PROCESS_CREATE_THREAD` grants (`0x0002`)
+
+* **Grants:** Permission to create a thread that executes inside the target processΓÇörequired by `CreateRemoteThread`, `CreateRemoteThreadEx`, and `NtCreateThreadEx`.
+* **In practice:** While `CreateRemoteThread` itself only checks `PROCESS_CREATE_THREAD` on the process handle, you typically also need `PROCESS_VM_OPERATION | PROCESS_VM_WRITE` beforehand if you are allocating memory and writing shellcode, a DLL path, or thread arguments into the target process for that new thread to use.
+
