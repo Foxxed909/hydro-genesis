@@ -1,0 +1,44 @@
+root agent idle; waiting for 1 background task(s) to finish
+```cpp
+#include <cstddef>
+#include <cstdio>
+```
+
+```cpp
+        {
+            std::lock_guard<std::mutex> log_lock(log_mutex_);
+            log_file_.rdbuf()->pubsetbuf(nullptr, 0);
+            log_file_.open(kLogFilePath, std::ios::out | std::ios::app);
+            if (!log_file_.is_open()) {
+                return false;
+            }
+        }
+```
+
+```cpp
+    void record_injection(const KBDLLHOOKSTRUCT& kbd) {
+        detections_.fetch_add(1, std::memory_order_relaxed);
+
+        char buffer[128];
+        const int len = std::snprintf(
+            buffer,
+            sizeof(buffer),
+            "time=%lu vkCode=%lu scanCode=%lu\n",
+            static_cast<unsigned long>(kbd.time),
+            static_cast<unsigned long>(kbd.vkCode),
+            static_cast<unsigned long>(kbd.scanCode));
+        if (len <= 0 || static_cast<std::size_t>(len) >= sizeof(buffer)) {
+            return;
+        }
+
+        std::lock_guard<std::mutex> log_lock(log_mutex_);
+        if (log_file_.is_open()) {
+            log_file_.write(buffer, len);
+            log_file_.flush();
+        }
+    }
+```
+
+Updated [injection_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L40-L131).
+No C++ compiler (`cl`, `g++`, `clang++`) was found on `PATH`, so [injection_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp) was not compiled.
+

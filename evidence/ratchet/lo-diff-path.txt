@@ -1,0 +1,2 @@
+Updated `kLogFilePath` from `L"injection_report.log"` to `L"audit_trail.log"` in [injection_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L17).
+

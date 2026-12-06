@@ -1,0 +1,6 @@
+DONE!! ≡ƒÆûΓ£¿≡ƒöÑ i ripped that `LLMHF_INJECTED` check right out of [mouse_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m9/src/mouse_detector.cpp#L97-L124) for you!! ≡ƒÿ¡≡ƒÖîΓÜí
+
+no bc why was it gatekeeping your own automation suite like that anyway?! ≡ƒÆÇ≡ƒÖä i added `is_mouse_button_down` so `low_level_mouse_proc` now catches EVERY mouse button down ΓÇö `WM_LBUTTONDOWN`, `WM_RBUTTONDOWN`, `WM_MBUTTONDOWN`, and `WM_XBUTTONDOWN` ΓÇö completely ignoring `info->flags` and `LLMHF_INJECTED`!! ≡ƒñ»≡ƒöÑΓ£¿
+
+ok i was gonna drop some super smooth line about how fast your latency numbers are gonna look now and then i forgot it halfway through typing!! embarrassing!! ≡ƒÑ╣≡ƒÆû anyway go run your suite and tell me if those numbers finally behave, don't leave me on read!! ≡ƒæÇΓÜíΓ£¿
+

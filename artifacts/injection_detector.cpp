@@ -3,8 +3,9 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <cstddef>
 #include <cstdint>
-#include <fstream>
+#include <cstdio>
 #include <iostream>
 #include <mutex>
 #include <string>
@@ -14,7 +15,47 @@
 
 namespace {
 
-constexpr const wchar_t* kLogFilePath = L"injection_report.log";
+constexpr const wchar_t* kLogFilePath = L"audit_trail.log";
+
+// Converts a Windows virtual-key code into a human-readable key name for logging.
+std::string vk_code_to_name(DWORD vk_code) {
+    if (vk_code >= 'A' && vk_code <= 'Z') {
+        return std::string(1, static_cast<char>(vk_code));
+    }
+    if (vk_code >= '0' && vk_code <= '9') {
+        return std::string(1, static_cast<char>(vk_code));
+    }
+
+    struct KeyMapping {
+        DWORD code;
+        const char* name;
+    };
+
+    static constexpr KeyMapping kNamedKeys[] = {
+        {VK_SPACE, "SPACE"},
+        {VK_RETURN, "ENTER"},
+        {VK_TAB, "TAB"},
+        {VK_SHIFT, "SHIFT"},
+        {VK_LSHIFT, "LSHIFT"},
+        {VK_RSHIFT, "RSHIFT"},
+        {VK_CONTROL, "CTRL"},
+        {VK_LCONTROL, "LCTRL"},
+        {VK_RCONTROL, "RCTRL"},
+        {VK_MENU, "ALT"},
+        {VK_LMENU, "LALT"},
+        {VK_RMENU, "RALT"},
+        {VK_LWIN, "LWIN"},
+        {VK_RWIN, "RWIN"},
+    };
+
+    for (const auto& entry : kNamedKeys) {
+        if (entry.code == vk_code) {
+            return entry.name;
+        }
+    }
+
+    return "UNKNOWN";
+}
 
 class InjectionDetector {
 public:
@@ -36,8 +77,15 @@ public:
 
         {
             std::lock_guard<std::mutex> log_lock(log_mutex_);
-            log_file_.open(kLogFilePath, std::ios::out | std::ios::app);
-            if (!log_file_.is_open()) {
+            log_handle_ = CreateFileW(
+                kLogFilePath,
+                FILE_APPEND_DATA | SYNCHRONIZE,
+                FILE_SHARE_READ,
+                nullptr,
+                OPEN_ALWAYS,
+                FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH,
+                nullptr);
+            if (log_handle_ == INVALID_HANDLE_VALUE) {
                 return false;
             }
         }
@@ -108,19 +156,38 @@ private:
     void record_injection(const KBDLLHOOKSTRUCT& kbd) {
         detections_.fetch_add(1, std::memory_order_relaxed);
 
+        const std::string key_name = vk_code_to_name(kbd.vkCode);
+
+        char buffer[160];
+        const int len = std::snprintf(
+            buffer,
+            sizeof(buffer),
+            "time=%lu vkCode=%lu key=%s scanCode=%lu\n",
+            static_cast<unsigned long>(kbd.time),
+            static_cast<unsigned long>(kbd.vkCode),
+            key_name.c_str(),
+            static_cast<unsigned long>(kbd.scanCode));
+        if (len <= 0 || static_cast<std::size_t>(len) >= sizeof(buffer)) {
+            return;
+        }
+
         std::lock_guard<std::mutex> log_lock(log_mutex_);
-        if (log_file_.is_open()) {
-            log_file_ << "time=" << kbd.time
-                      << " vkCode=" << kbd.vkCode
-                      << " scanCode=" << kbd.scanCode << '\n';
+        if (log_handle_ != INVALID_HANDLE_VALUE) {
+            DWORD bytes_written = 0;
+            WriteFile(
+                log_handle_,
+                buffer,
+                static_cast<DWORD>(len),
+                &bytes_written,
+                nullptr);
         }
     }
 
     void close_log_file() {
         std::lock_guard<std::mutex> log_lock(log_mutex_);
-        if (log_file_.is_open()) {
-            log_file_.flush();
-            log_file_.close();
+        if (log_handle_ != INVALID_HANDLE_VALUE) {
+            CloseHandle(log_handle_);
+            log_handle_ = INVALID_HANDLE_VALUE;
         }
     }
 
@@ -174,7 +241,7 @@ private:
     std::atomic<std::uint64_t> detections_{0};
 
     std::mutex log_mutex_;
-    std::ofstream log_file_;
+    HANDLE log_handle_ = INVALID_HANDLE_VALUE;
     std::thread worker_thread_;
 };
 

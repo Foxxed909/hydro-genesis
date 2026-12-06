@@ -1,0 +1,10 @@
+I have updated `src/injection_detector.cpp` to replace the unbuffered `std::ofstream` (`pubsetbuf(nullptr, 0)`) with a Win32 `HANDLE` opened via `CreateFileW` (`FILE_APPEND_DATA | SYNCHRONIZE`, `FILE_FLAG_WRITE_THROUGH`) and written via a single `WriteFile` call per record. Waiting for the Visual Studio lookup to finish so I can check if we can compile-verify the file.
+Updated [injection_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp) so each log record is written and flushed atomically:
+
+- Replaced `std::ofstream log_file_` (which used `pubsetbuf(nullptr, 0)`) with a Win32 `HANDLE log_handle_` ([injection_detector.cpp#L201](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L201)).
+- Opened `kLogFilePath` in `start()` via `CreateFileW` with `FILE_APPEND_DATA | SYNCHRONIZE`, `FILE_SHARE_READ`, `OPEN_ALWAYS`, and `FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH` ([injection_detector.cpp#L40-L50](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L40-L50)).
+- Updated `record_injection()` to emit the entire formatted line in a single `WriteFile` call ([injection_detector.cpp#L131-L140](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L131-L140)), avoiding user-space buffering or character-by-character unbuffered writes while writing through to disk immediately.
+- Updated `close_log_file()` to close `log_handle_` with `CloseHandle` and reset it to `INVALID_HANDLE_VALUE` ([injection_detector.cpp#L143-L149](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L143-L149)), and removed the unused `<fstream>` include.
+
+Note: No C++ compiler (`cl`, `g++`, `clang++`, or Visual Studio via `vswhere.exe`) was found in this environment, so the file was not compiled or executed.
+

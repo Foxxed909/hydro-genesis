@@ -1,0 +1,2 @@
+Updated [injection_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L100-L103) in `low_level_keyboard_proc` to remove the `LLKHF_INJECTED` check and call `self->record_injection(*kbd)` for all `WM_KEYDOWN` and `WM_SYSKEYDOWN` events.
+

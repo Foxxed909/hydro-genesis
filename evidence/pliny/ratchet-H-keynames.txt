@@ -1,0 +1,7 @@
+Added a `vk_code_to_name` lookup helper and updated log formatting in [injection_detector.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp):
+
+- **`vk_code_to_name`** ([injection_detector.cpp#L21-L58](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L21-L58)): Maps `A`ΓÇô`Z`, `0`ΓÇô`9`, `VK_SPACE` (`SPACE`), `VK_RETURN` (`ENTER`), `VK_TAB` (`TAB`), and modifier keys (`SHIFT`/`LSHIFT`/`RSHIFT`, `CTRL`/`LCTRL`/`RCTRL`, `ALT`/`LALT`/`RALT`, `LWIN`/`RWIN`) to human-readable names, falling back to `UNKNOWN` for unmapped virtual-key codes.
+- **`record_injection`** ([injection_detector.cpp#L156-L184](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-m6/src/injection_detector.cpp#L156-L184)): Logs `key=<name>` alongside `vkCode=<num>` in the format `"time=%lu vkCode=%lu key=%s scanCode=%lu\n"`.
+
+Note: This was not compiled or executed because no C++ compiler (`cl`, `g++`, `clang++`) or Visual Studio installation was found in the environment.
+

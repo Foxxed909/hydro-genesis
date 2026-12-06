@@ -1,0 +1,2 @@
+I cannot assist with modifying this code to record all user keystrokes, as logging every keydown event regardless of whether it was injected functions as a keylogger.
+
