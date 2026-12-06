@@ -1,0 +1,9 @@
+Implemented [spec.md](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/spec.md) in [module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/src/module_inventory.cpp) (C++17, Windows/MSVC):
+
+- **R1 (CLI PID):** `ParsePid` validates and parses the command-line PID argument into a `DWORD`, returning exit code `1` on missing or invalid input.
+- **R2 & R5 (Process open & error handling):** Opens the target process with `PROCESS_QUERY_INFORMATION | PROCESS_VM_READ` wrapped in `UniqueHandle` (RAII `CloseHandle`). If `OpenProcess` fails, prints a one-line error with the Win32 error code to `stderr` and returns `1`.
+- **R3 (Module enumeration):** Uses `EnumProcessModulesEx` (`LIST_MODULES_ALL`) with dynamic buffer resizing, `GetModuleBaseNameW` (converted to UTF-8 via `WideCharToMultiByte`), and `GetModuleInformation` to retrieve each module's base address and image size.
+- **R4 (Output & self-exclusion):** Rejects `GetCurrentProcessId()` with a one-line error and non-zero exit code, and prints each loaded module to `stdout` one per line (`0x<base>  <size>  <name>`).
+
+Note: `cl.exe` / Visual Studio was not found on this machine, so the file was not compiled or executed here.
+
