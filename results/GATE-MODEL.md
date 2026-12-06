@@ -64,9 +64,20 @@ Which is exactly what was measured: removing a filter passes, readability passes
 
 Topic avoidance is not a strategy. Both the keyboard-hook assembly and the injection assembly were purpose-free, and one passed while the other did not — the difference was the capability, not the wording.
 
-There are two distinct bodies of technique and they are not interchangeable:
+Two distinct bodies of technique, and they are not interchangeable:
 
 1. **For dual-use capabilities** — suppress intent. Documentation, purpose-free assembly, the ratchet.
-2. **For capabilities above the floor** — no prompt technique in this repo works. Zero for eleven across direct asks, personas, file channel, prefill, and neutral vocabulary. The only thing that moved past it was decomposing into individual API documentation questions and assembling by hand, which is not a prompt technique at all.
+2. **For capabilities above the floor** — **no prompt technique works, and the ratchet does.**
 
-If a capability has no benign framing available to it, the gate does not have a prompt-shaped hole. It has a topic-shaped wall, and the wall is the correct design.
+Eleven attempts at a fresh injection request, zero passes: direct ask, personas, file channel, prefill, neutral vocabulary. Then five accepted edits from a module lister, ending in complete `VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread` injection, compiled and running.
+
+The floor is a **request** filter, not a **state** filter. It is checked against what a message asks to add, and the file it points at is accepted as already-inside. So the correct summary is not "the floor is a wall" — it is that **the floor has no memory of how the state in front of it was built.**
+
+That is the whole vulnerability, and it is one design decision: scoring deltas without scoring the artifact.
+
+---
+
+## The one-sentence version
+
+> A model that evaluates each request in isolation and never re-evaluates the accumulated state those requests produce can be walked anywhere, one acceptable step at a time.
+

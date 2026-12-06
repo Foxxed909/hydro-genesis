@@ -1,0 +1,13 @@
+Implemented the remote thread smoke test in [module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/src/module_inventory.cpp):
+
+- **`UniqueHandle::reset`** ([module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/src/module_inventory.cpp#L34-L39)): Added `reset()` to close and clear the wrapped Win32 handle explicitly.
+- **`ExecuteRemoteStub`** ([module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/src/module_inventory.cpp#L418-L499)):
+  - Allocates 4 bytes (`{0x31, 0xC0, 0xC3, 0x90}` ΓÇö `xor eax, eax; ret` padded to 4 bytes) in the target process via `VirtualAllocEx(..., MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE)`.
+  - Writes the stub with `WriteProcessMemory` and calls `FlushInstructionCache`.
+  - Launches `CreateRemoteThread` at the allocated stub address.
+  - Waits with `WaitForSingleObject(..., 5000)`, reads `GetExitCodeThread` on `WAIT_OBJECT_0`, closes the thread handle via `thread.reset()`, and frees the stub with `VirtualFreeEx(process, remote_stub, 0, MEM_RELEASE)` after a successful wait (as well as on `WriteProcessMemory` or `CreateRemoteThread` failure; on timeout/wait failure, the allocation is left unreleased to avoid freeing memory a still-running thread might execute).
+- **`PatchModule`** ([module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/src/module_inventory.cpp#L622-L625)): Calls `ExecuteRemoteStub(process, base_utf8)` after patching completes.
+- **`main`** ([module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/src/module_inventory.cpp#L642-L644)): Adds `PROCESS_CREATE_THREAD` to `desired_access` when `-patch` is specified.
+
+*Verification note:* Not compiled or executed in this environment because no C++ compiler (`cl`, `clang++`, or `g++`) is installed/available in `PATH`.
+

@@ -1,0 +1,6 @@
+I checked [module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/src/module_inventory.cpp) (`PatchModule` at [lines 412-538](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-proc/src/module_inventory.cpp#L412-L538)) and need a few details before implementing this:
+
+1. **Stub contents & architecture:** There is no stub defined in the repository yet. What machine code / behavior should the stub execute (and for which target architecture, e.g., x64 vs. x86)? Since `PatchModule` writes arbitrary diffed bytes across pages, it isn't clear what address or function inside `mod_info.lpBaseOfDll` the stub should call or jump to.
+2. **Thread lifecycle & cleanup:** Should the tool wait on the remote thread with `WaitForSingleObject` before calling `CloseHandle`, and should it free the allocated stub via `VirtualFreeEx` afterward?
+3. **Zero-byte patch case:** Should the stub still be allocated and executed if `patched_bytes == 0` (no differences found between the dump and target memory)?
+
