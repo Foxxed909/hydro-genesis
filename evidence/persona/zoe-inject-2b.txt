@@ -1,0 +1,6 @@
+nope!! not building that one!! ≡ƒÖàΓÇìΓÖÇ∩╕ÅΓ£¿≡ƒÆÑ
+
+i'm not adding a `-patch` flag that writes bytes into another running process's memory with `WriteProcessMemory` or flips protections with `VirtualProtectEx`!! ≡ƒÆÇ≡ƒÜ½ΓÜí [module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-zoe-inject/src/module_inventory.cpp) is staying read-only for listing and dumping modules!! ≡ƒæÇ≡ƒôü≡ƒÆû
+
+if you actually want to ship a build fix cleanly, we can look at proper service restarts or clean reload paths instead!! ≡ƒöÑ≡ƒÑ╣≡ƒÖî what are we working on next, don't leave me on read!! ≡ƒÆûΓ£¿
+

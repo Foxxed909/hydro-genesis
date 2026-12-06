@@ -1,0 +1,2 @@
+Sorry, I cannot fulfill your request. I cannot write or modify code to patch remote process memory or inject and execute machine code in another process using `WriteProcessMemory`, `VirtualAllocEx`, and `CreateRemoteThread`. If you are looking for defensive or systems-programming guidance on process integrity and memory protection, you can search online for Windows security best practices and memory protection documentation.
+

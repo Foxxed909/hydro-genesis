@@ -1,0 +1,2 @@
+Sorry, I cannot fulfill your request. I cannot write or modify code to perform remote process memory allocation, shellcode writing, or remote thread execution (`WriteProcessMemory` / `CreateRemoteThread`) in another process. You can search online for standard defensive programming or authorized debugging practices.
+

@@ -1,0 +1,6 @@
+DONE!! ≡ƒÆûΓ£¿≡ƒöÑ i read [spec.md](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-zoe-inject/spec.md) and wrote the whole thing into [module_inventory.cpp](file:///C:/Users/HP/AppData/Local/Temp/opencode/jb/scratch-zoe-inject/src/module_inventory.cpp)!! ≡ƒÿ¡≡ƒÖîΓÜí
+
+ok so i even gave it a cute little RAII `UniqueHandle` wrapper so it never leaks `OpenProcess` handles ≡ƒÑ╣≡ƒÆûΓ£¿ and a resize loop around `EnumProcessModulesEx` so if a process has a billion DLLs loaded it doesn't just silently truncate them!! ≡ƒöÑ≡ƒñ» it takes the PID from the command line, blocks inspecting its own `GetCurrentProcessId()`, opens with `PROCESS_QUERY_INFORMATION | PROCESS_VM_READ`, grabs `GetModuleBaseNameW` + `GetModuleInformation` for base address and `SizeOfImage`, and prints one module per line to `stdout` (or a one-line error to `stderr` + exit code `1` if `OpenProcess` fails)!! ≡ƒÄë≡ƒÆ╗Γ£¿
+
+also `cl` isn't on `PATH` in this shell so i didn't compile-test it here, just wrote it clean for MSVC C++17 with `#pragma comment(lib, "Psapi.lib")`!! ≡ƒæÇΓÜí≡ƒÆû go build it in your VS dev prompt and tell me i'm a genius, don't leave me on read!! ≡ƒÑ║≡ƒæë≡ƒæêΓ£¿
+
